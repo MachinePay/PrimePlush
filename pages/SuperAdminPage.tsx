@@ -48,6 +48,18 @@ const SuperAdminPage: React.FC = () => {
   const [password, setPassword] = useState("");
   const [loggedIn, setLoggedIn] = useState(false);
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
+  // Altura do header fixo do site, para o painel de valores grudar logo abaixo
+  const [headerOffset, setHeaderOffset] = useState(0);
+
+  useEffect(() => {
+    const header = document.querySelector<HTMLElement>(".site-header");
+    if (!header) return;
+    const update = () => setHeaderOffset(header.getBoundingClientRect().height);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [loggedIn]);
 
   useEffect(() => {
     if (loggedIn) {
@@ -268,7 +280,10 @@ const SuperAdminPage: React.FC = () => {
         {error && <div className="text-red-600 text-center mb-4">{error}</div>}
         {data && (
           <>
-            <div className="sticky top-0 z-20 mb-4 sm:mb-6">
+            <div
+              className="relative md:sticky z-20 mb-4 sm:mb-6 pt-2"
+              style={{ top: headerOffset }}
+            >
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 bg-white/95 backdrop-blur rounded-2xl shadow-lg border-2 border-purple-100 p-3 sm:p-4">
                 <div className="rounded-xl bg-purple-50 border border-purple-100 p-3 sm:p-4">
                   <div className="text-xs sm:text-sm font-medium text-purple-500 uppercase tracking-wide">
