@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import Swal from "sweetalert2";
 import SuperAdminReceivablesDetails from "../components/SuperAdminReceivablesDetails";
 
 interface ItemDetail {
@@ -153,16 +154,41 @@ const SuperAdminPage: React.FC = () => {
     );
   }
 
+  const formatBRL = (value: number) =>
+    (Number.isFinite(value) ? value : 0).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    });
+
+  const selectedOrders = (data?.orders || []).filter((o) =>
+    selectedOrderIds.includes(o.id),
+  );
+  const selectedTotal = selectedOrders.reduce(
+    (sum, o) => sum + (Number(o.orderValueToReceive) || 0),
+    0,
+  );
+
   const handleMarkReceived = async () => {
     if (!data || !data.orders || selectedOrderIds.length === 0) return;
     const pendingOrderIds = selectedOrderIds;
+    const pendingTotal = selectedTotal;
     console.log("[FRONTEND] orderIds enviados ao backend:", pendingOrderIds);
-    if (
-      !window.confirm(
-        `Confirmar recebimento de R$ ${data.stats.totalToReceive.toFixed(2)} de ${pendingOrderIds.length} pedidos?`,
-      )
-    )
-      return;
+    const confirmation = await Swal.fire({
+      title: "Confirmar recebimento?",
+      html: `Você vai marcar <b>${pendingOrderIds.length}</b> ${
+        pendingOrderIds.length === 1 ? "pedido" : "pedidos"
+      } como recebido.<br/><br/><span style="font-size:1.6em;font-weight:700;color:#16a34a">${formatBRL(
+        pendingTotal,
+      )}</span>`,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonText: "Sim, receber",
+      cancelButtonText: "Cancelar",
+      confirmButtonColor: "#16a34a",
+      cancelButtonColor: "#6b7280",
+      reverseButtons: true,
+    });
+    if (!confirmation.isConfirmed) return;
     setLoading(true);
     setError("");
     try {
@@ -209,9 +235,25 @@ const SuperAdminPage: React.FC = () => {
         setData({ ...data, orders: ordersAtualizados });
       }
       await fetchData();
+      Swal.fire({
+        title: "Recebimento registrado!",
+        html: `${formatBRL(pendingTotal)} de ${pendingOrderIds.length} ${
+          pendingOrderIds.length === 1 ? "pedido" : "pedidos"
+        }.`,
+        icon: "success",
+        confirmButtonColor: "#9333ea",
+        timer: 3000,
+        timerProgressBar: true,
+      });
     } catch (e: any) {
       setError(e.message || "Erro ao marcar como recebido");
       console.error("[FRONTEND] Erro catch:", e);
+      Swal.fire({
+        title: "Erro",
+        text: e.message || "Erro ao marcar como recebido",
+        icon: "error",
+        confirmButtonColor: "#9333ea",
+      });
     }
     setLoading(false);
   };
@@ -226,18 +268,80 @@ const SuperAdminPage: React.FC = () => {
         {error && <div className="text-red-600 text-center mb-4">{error}</div>}
         {data && (
           <>
-            <div className="mb-3 sm:mb-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-4">
-              <span className="font-semibold text-purple-700 text-base sm:text-lg">
-                Valor a receber (total): R$
-                {data.stats.totalToReceive.toFixed(2)}
-              </span>
-              <button
-                className="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 sm:px-6 rounded-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed shadow-lg hover:shadow-xl w-full sm:w-auto"
-                onClick={handleMarkReceived}
-                disabled={loading || selectedOrderIds.length === 0}
-              >
-                Receber selecionados
-              </button>
+            <div className="sticky top-0 z-20 mb-4 sm:mb-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 bg-white/95 backdrop-blur rounded-2xl shadow-lg border-2 border-purple-100 p-3 sm:p-4">
+                <div className="rounded-xl bg-purple-50 border border-purple-100 p-3 sm:p-4">
+                  <div className="text-xs sm:text-sm font-medium text-purple-500 uppercase tracking-wide">
+                    A receber (total)
+                  </div>
+                  <div className="text-xl sm:text-2xl font-bold text-purple-700 mt-1">
+                    {formatBRL(data.stats.totalToReceive)}
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1">
+                    {data.orders?.length || 0}{" "}
+                    {(data.orders?.length || 0) === 1 ? "pedido" : "pedidos"}{" "}
+                    pendentes
+                  </div>
+                </div>
+
+                <div
+                  className={`rounded-xl border p-3 sm:p-4 transition-colors ${
+                    selectedOrderIds.length > 0
+                      ? "bg-green-50 border-green-300"
+                      : "bg-gray-50 border-gray-200"
+                  }`}
+                >
+                  <div
+                    className={`text-xs sm:text-sm font-medium uppercase tracking-wide ${
+                      selectedOrderIds.length > 0
+                        ? "text-green-600"
+                        : "text-gray-500"
+                    }`}
+                  >
+                    Selecionados
+                  </div>
+                  <div
+                    className={`text-xl sm:text-2xl font-bold mt-1 ${
+                      selectedOrderIds.length > 0
+                        ? "text-green-700"
+                        : "text-gray-400"
+                    }`}
+                  >
+                    {formatBRL(selectedTotal)}
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1 flex items-center gap-2">
+                    {selectedOrderIds.length === 0
+                      ? "Nenhum pedido selecionado"
+                      : `${selectedOrderIds.length} ${
+                          selectedOrderIds.length === 1 ? "pedido" : "pedidos"
+                        } selecionado${selectedOrderIds.length === 1 ? "" : "s"}`}
+                    {selectedOrderIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedOrderIds([])}
+                        className="text-purple-600 hover:underline font-medium"
+                      >
+                        Limpar
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-stretch">
+                  <button
+                    className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-xl transition-all disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed shadow-lg hover:shadow-xl disabled:shadow-none flex flex-col items-center justify-center"
+                    onClick={handleMarkReceived}
+                    disabled={loading || selectedOrderIds.length === 0}
+                  >
+                    <span>Receber selecionados</span>
+                    {selectedOrderIds.length > 0 && (
+                      <span className="text-sm font-semibold opacity-90">
+                        {formatBRL(selectedTotal)}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              </div>
             </div>
             <div className="overflow-x-auto rounded-xl">
               <SuperAdminReceivablesDetails
