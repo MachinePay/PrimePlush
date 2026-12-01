@@ -632,7 +632,6 @@ const ProductForm: React.FC<ProductFormProps> = ({
                 value={formData.stock || 0}
                 onChange={handleChange}
                 required
-                min="0"
                 className="pp-input pp-num"
               />
             </Field>
