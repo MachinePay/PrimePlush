@@ -46,6 +46,14 @@ const getAvailableStock = (product: Product | CartItem): number | null => {
   return null;
 };
 
+// Disponível para o aviso do admin: desconta também o que vendas do admin
+// ainda não entregues reservaram.
+const getAdminAvailableStock = (product: Product | CartItem): number | null => {
+  if (product.stock_available_admin !== undefined)
+    return product.stock_available_admin;
+  return getAvailableStock(product);
+};
+
 /*
   Provider do contexto do carrinho.
   Envolve a árvore de componentes que precisa acessar o carrinho.
@@ -156,7 +164,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({
         cartItems.find((item) => item.id === product.id)?.quantity ?? 0;
       warnAboveStock(
         product.name,
-        availableStock,
+        getAdminAvailableStock(product),
         currentQty,
         currentQty + addQuantidade,
       );
@@ -222,7 +230,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({
     if (current && isAdminUser && !current.forceOverride) {
       warnAboveStock(
         current.name,
-        getAvailableStock(current),
+        getAdminAvailableStock(current),
         current.quantity,
         quantity,
       );

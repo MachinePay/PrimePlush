@@ -35,6 +35,9 @@ export interface Product {
   stock?: number | null;
   stock_reserved?: number;
   stock_available?: number | null;
+  // Reservado por vendas do admin: não trava o cliente, só entra no aviso do admin
+  stock_reserved_admin?: number;
+  stock_available_admin?: number | null;
   minStock?: number; // Estoque mínimo
   quantidadeVenda?: number; // Quantidade mínima de venda
   active?: boolean; // Produto ativo ou inativo
